@@ -34,6 +34,15 @@ def _api_base_url() -> str:
     ):
         raise ConfigurationError("CIVICCONNECT_API_BASE_URL must be an HTTP(S) URL.")
 
+    if any(
+        placeholder in parts.netloc.lower()
+        for placeholder in ("your-backend-host", "real-backend-host")
+    ):
+        raise ConfigurationError(
+            "Replace the placeholder with the HTTPS URL assigned to the deployed "
+            "FastAPI backend."
+        )
+
     if parts.scheme != "https" and parts.hostname not in {
         "localhost",
         "127.0.0.1",
