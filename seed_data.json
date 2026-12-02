@@ -1,0 +1,66 @@
+{
+  "departments": [
+    {
+      "name": "Roads Department",
+      "description": "Manages road infrastructure and maintenance"
+    },
+    {
+      "name": "Electrical Department",
+      "description": "Manages streetlights and electrical infrastructure"
+    },
+    {
+      "name": "Sanitation Department",
+      "description": "Manages garbage and sanitation facilities"
+    },
+    {
+      "name": "Water Department",
+      "description": "Manages water supply and distribution"
+    },
+    {
+      "name": "Drainage Department",
+      "description": "Manages drainage and stormwater systems"
+    },
+    {
+      "name": "Public Works Department",
+      "description": "Manages public facilities and infrastructure"
+    }
+  ],
+  "users": [
+    {
+      "name": "Alice Johnson",
+      "email": "alice@example.com",
+      "role": "citizen",
+      "phone": "1234567890"
+    },
+    {
+      "name": "Bob Smith",
+      "email": "bob@example.com",
+      "role": "citizen",
+      "phone": "0987654321"
+    },
+    {
+      "name": "Charlie Davis",
+      "email": "charlie@example.com",
+      "role": "citizen",
+      "phone": "5551234567"
+    },
+    {
+      "name": "Diana Wilson",
+      "email": "diana@example.com",
+      "role": "citizen",
+      "phone": "5559876543"
+    },
+    {
+      "name": "Dr. Emily Chen",
+      "email": "emily.chen@example.com",
+      "role": "citizen",
+      "phone": "5555555555"
+    },
+    {
+      "name": "Admin User",
+      "email": "admin@example.com",
+      "role": "admin",
+      "phone": "5550000000"
+    }
+  ]
+}

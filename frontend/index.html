@@ -1,0 +1,1756 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#123c60">
+  <meta name="description" content="CivicConnect helps communities report local issues and follow their progress.">
+  <title>CivicConnect | Better neighborhoods, together</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
+  <style>
+    :root {
+      --ink: #14324a;
+      --muted: #627587;
+      --line: #e2eaf0;
+      --surface: #fff;
+      --canvas: #f3f7fa;
+      --blue: #1769aa;
+      --deep-blue: #123c60;
+      --green: #14866d;
+      --orange: #e77b39;
+      --shadow-card: 0 16px 42px rgba(20, 50, 74, .09);
+    }
+
+    html { scroll-behavior: smooth; }
+    body { background: var(--canvas); color: var(--ink); }
+    nav { position: sticky; background: rgba(18, 60, 96, .97); }
+    nav .container, footer .container { max-width: 1160px; margin: auto; }
+    .brand { display: flex; align-items: center; gap: 12px; color: white; text-decoration: none; }
+    .brand-mark {
+      display: grid; width: 40px; height: 40px; place-items: center;
+      border-radius: 12px; background: #e9f4fb; color: var(--deep-blue);
+      font-size: .9rem; font-weight: 800; letter-spacing: .04em;
+    }
+    .brand-copy { display: grid; line-height: 1.15; }
+    .brand-copy strong { font-size: 1.08rem; }
+    .brand-copy small { color: #d7e7f2; font-size: .72rem; margin-top: 4px; }
+    .nav-links { align-items: center; }
+    .nav-links a { padding: 8px 13px; font-size: .92rem; }
+    .nav-links .btn-highlight { border-radius: 999px; }
+    .nav-links .nav-report {
+      padding: 8px 13px; border: 0; color: white; cursor: pointer;
+      font: inherit; font-size: .92rem;
+    }
+    .nav-login, .nav-logout {
+      padding: 8px 14px; border: 1px solid rgba(255,255,255,.55);
+      border-radius: 999px; background: transparent; color: white;
+      cursor: pointer; font: inherit; font-size: .9rem;
+    }
+    .nav-login:hover, .nav-logout:hover { background: rgba(255,255,255,.14); }
+    .login-user { color: #d7e7f2; font-size: .82rem; }
+    .login-dialog {
+      width: min(440px, calc(100% - 32px)); padding: 0; border: 0;
+      border-radius: 18px; color: var(--ink); box-shadow: 0 24px 70px rgba(8,34,56,.3);
+    }
+    .login-dialog::backdrop { background: rgba(8, 29, 48, .62); backdrop-filter: blur(3px); }
+    .login-panel { padding: 28px; }
+    .login-heading { display: flex; justify-content: space-between; gap: 16px; align-items: start; margin-bottom: 22px; }
+    .login-heading h2 { margin: 4px 0 0; font-size: 1.55rem; }
+    .login-heading p { margin: 8px 0 0; color: var(--muted); font-size: .9rem; }
+    .login-close {
+      width: 36px; height: 36px; border: 0; border-radius: 50%;
+      background: #eef4f7; color: var(--ink); cursor: pointer; font-size: 1.25rem;
+    }
+    .login-form { display: grid; gap: 15px; }
+    .login-form[hidden], .stats-grid[hidden], .stats-message[hidden] { display: none; }
+    .login-field label { display: block; margin-bottom: 6px; font-size: .86rem; font-weight: 700; }
+    .login-field input, .login-field select {
+      width: 100%; padding: 12px 13px; border: 1px solid var(--line);
+      border-radius: 10px; font: inherit;
+    }
+    .login-field input:focus, .login-field select:focus { outline: 3px solid rgba(23,105,170,.18); border-color: var(--blue); }
+    .login-submit { width: 100%; border: 0; background: var(--blue); color: white; }
+    .login-submit:hover { background: var(--deep-blue); }
+    .login-message { min-height: 1.3em; margin: 0; color: var(--muted); font-size: .86rem; }
+    .login-message.error { color: #a63b3b; }
+    .login-help { margin: 3px 0 0; color: var(--muted); font-size: .82rem; }
+    .login-help a { color: var(--blue); font-weight: 700; }
+    .inline-button { padding: 0; border: 0; background: transparent; color: var(--blue); cursor: pointer; font: inherit; font-weight: 700; }
+    .stats { padding: 0 20px; background: transparent; }
+    .stats[hidden] { display: none; }
+    .stats-grid { position: relative; z-index: 2; max-width: 1160px; margin: -34px auto 0; padding: 0; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+    .stat-card { padding: 23px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: var(--shadow-card); text-align: left; }
+    .stat-card .number { color: var(--deep-blue); font-size: 2.15rem; line-height: 1.1; }
+    .stat-card .label { margin-top: 8px; font-size: .85rem; }
+    .stats-message { max-width: 1160px; margin: 0 auto; color: var(--muted); font-size: .86rem; }
+    .stats-message.error { color: #a63b3b; }
+    .demo-login {
+      display: grid; gap: 8px; padding: 14px; border-radius: 12px;
+      background: #edf5fa; color: var(--ink); font-size: .85rem;
+    }
+    .demo-login button {
+      width: 100%; padding: 9px 12px; border: 1px solid #bdd6e8;
+      border-radius: 9px; background: white; color: var(--deep-blue);
+      cursor: pointer; font: inherit; font-weight: 700;
+    }
+    .app-dialog {
+      width: min(600px, calc(100% - 32px)); max-height: min(85vh, 760px);
+      padding: 0; border: 0; border-radius: 18px; color: var(--ink);
+      box-shadow: 0 24px 70px rgba(8,34,56,.3); overflow: auto;
+    }
+    .app-dialog::backdrop { background: rgba(8, 29, 48, .62); backdrop-filter: blur(3px); }
+    .dialog-panel { padding: 26px; }
+    .dialog-heading { display: flex; justify-content: space-between; gap: 16px; align-items: start; margin-bottom: 20px; }
+    .dialog-heading h2 { margin: 4px 0 0; font-size: 1.5rem; }
+    .dialog-heading p { margin: 6px 0 0; color: var(--muted); font-size: .9rem; }
+    .dialog-form { display: grid; gap: 15px; }
+    .report-step { display: grid; gap: 15px; }
+    .report-step[hidden] { display: none; }
+    .form-field label { display: block; margin-bottom: 6px; font-size: .86rem; font-weight: 700; }
+    .form-field input, .form-field select, .form-field textarea {
+      width: 100%; padding: 11px 12px; border: 1px solid var(--line);
+      border-radius: 10px; background: white; color: var(--ink); font: inherit;
+    }
+    .form-field textarea { min-height: 100px; resize: vertical; }
+    .form-field input:focus, .form-field select:focus, .form-field textarea:focus {
+      outline: 3px solid rgba(23,105,170,.18); border-color: var(--blue);
+    }
+    .form-hint { display: block; margin-top: 5px; color: var(--muted); font-size: .8rem; }
+    .form-hint.error { color: #a63b3b; }
+    .form-hint.success { color: #18804a; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .location-controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .secondary-action {
+      padding: 9px 13px; border: 1px solid #bdd6e8; border-radius: 9px;
+      background: #f5f9fc; color: var(--deep-blue); cursor: pointer; font: inherit; font-weight: 700;
+    }
+    .report-location-map { height: 300px; margin-top: 10px; border: 1px solid var(--line); border-radius: 12px; z-index: 0; }
+    .photo-preview[hidden] { display: none; }
+    .form-message { min-height: 1.2em; margin: 0; color: var(--muted); font-size: .86rem; }
+    .form-message.error { color: #a63b3b; }
+    .dialog-actions { display: flex; justify-content: flex-end; gap: 10px; }
+    .dialog-actions .btn { border: 0; }
+    .report-submit { background: var(--blue); color: white; }
+    .report-submit:hover { background: var(--deep-blue); }
+    .report-submit:disabled { cursor: not-allowed; opacity: .65; }
+    .report-next { background: var(--blue); color: white; }
+    .report-next:disabled { cursor: not-allowed; opacity: .55; }
+    .detail-summary { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 18px 0; }
+    .detail-item { padding: 12px; border-radius: 10px; background: #f3f7fa; }
+    .detail-item strong { display: block; margin-bottom: 3px; color: var(--muted); font-size: .76rem; }
+    .detail-item span { font-size: .92rem; font-weight: 700; }
+    .detail-description { margin: 14px 0; white-space: pre-wrap; }
+    .detail-updates { display: grid; gap: 10px; margin: 12px 0 0; padding: 0; list-style: none; }
+    .detail-updates li { padding: 12px; border-left: 3px solid #9bc9df; border-radius: 0 9px 9px 0; background: #f5f9fc; }
+    .detail-updates strong { display: block; margin-bottom: 3px; }
+    .detail-updates p { margin: 0; color: var(--muted); font-size: .86rem; }
+    .detail-status-note { margin: 8px 0 0; color: var(--muted); font-size: .86rem; }
+    .detail-controls { display: grid; gap: 10px; margin: 0 0 18px; }
+    .detail-controls select { max-width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 9px; background: white; color: var(--ink); font: inherit; }
+    .detail-control-message { min-height: 1.2em; margin: 0; color: var(--muted); font-size: .84rem; }
+    .detail-control-message.error { color: #a63b3b; }
+    .support-button { justify-self: start; padding: 9px 13px; border: 0; border-radius: 9px; background: var(--blue); color: white; cursor: pointer; font: inherit; font-weight: 700; }
+    .support-button:hover { background: var(--deep-blue); }
+    .support-button:disabled { cursor: wait; opacity: .6; }
+    .admin-note {
+      margin: 0 0 16px; padding: 12px; border-radius: 10px;
+      background: #fff6e8; color: #72521f; font-size: .86rem;
+    }
+    .admin-review-list { display: grid; gap: 14px; }
+    .admin-review-card { padding: 16px; border: 1px solid var(--line); border-radius: 12px; }
+    .admin-review-card h3 { margin: 0 0 5px; font-size: 1.05rem; }
+    .admin-review-meta, .admin-image-check { margin: 5px 0; color: var(--muted); font-size: .84rem; }
+    .admin-review-description { margin: 10px 0; font-size: .9rem; }
+    .admin-review-photo { display: block; max-width: 100%; max-height: 220px; margin: 10px 0; border-radius: 9px; object-fit: contain; }
+    .admin-review-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 12px; }
+    .admin-approve {
+      padding: 9px 13px; border: 0; border-radius: 9px; background: var(--green);
+      color: white; cursor: pointer; font: inherit; font-weight: 700;
+    }
+    .admin-approve:disabled { cursor: wait; opacity: .6; }
+    .admin-review-status { min-height: 1.3em; margin: 0 0 12px; color: var(--muted); font-size: .86rem; }
+    .map-section { max-width: 1160px; margin: 0 auto; padding: 46px 20px 0; }
+    .map-section h2 { margin: 5px 0 8px; color: var(--ink); font-size: clamp(1.7rem, 3vw, 2.2rem); }
+    .map-note { margin: 0 0 16px; color: var(--muted); font-size: .9rem; }
+    #issues-map { height: 380px; border: 1px solid var(--line); border-radius: 16px; z-index: 0; }
+    .map-status { min-height: 1.4em; margin: 8px 0; color: var(--muted); font-size: .84rem; }
+    .map-popup-title { margin: 0 0 4px; color: var(--ink); font-size: .95rem; }
+    .map-popup-meta { margin: 0 0 8px; color: var(--muted); font-size: .82rem; }
+    .map-popup-button { padding: 0; border: 0; background: transparent; color: var(--blue); cursor: pointer; font: inherit; font-weight: 700; }
+    .photo-preview { display: block; max-width: 100%; max-height: 280px; margin: 12px 0; border-radius: 10px; object-fit: contain; }
+    .hero {
+      padding: 92px 20px 82px;
+      background:
+        radial-gradient(ellipse at 82% 15%, rgba(84, 169, 205, .28), transparent 32%),
+        linear-gradient(128deg, #123c60 0%, #1769aa 58%, #178a83 100%);
+      text-align: left;
+    }
+    .hero::before { display: none; }
+    .hero-content { max-width: 1160px; }
+    .hero-layout { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(260px, .7fr); gap: 50px; align-items: center; }
+    .eyebrow {
+      color: #c9f0e9; font-size: .76rem; font-weight: 800;
+      letter-spacing: .14em; text-transform: uppercase;
+    }
+    .hero h1 { max-width: 700px; margin: 18px 0; font-size: clamp(2.5rem, 5vw, 4.35rem); line-height: 1.05; }
+    .hero p { max-width: 640px; color: #e0edf5; font-size: 1.12rem; }
+    .hero-buttons { justify-content: flex-start; margin-top: 28px; }
+    .btn { border-radius: 999px; font-size: .98rem; padding: 13px 22px; }
+    .btn-accent { background: #f39a50; }
+    .btn-accent:hover { background: #e77b39; }
+    .hero-note { display: flex; align-items: center; gap: 9px; margin-top: 24px; color: #e0edf5; font-size: .9rem; }
+    .pulse { width: 9px; height: 9px; border-radius: 50%; background: #66e0b5; box-shadow: 0 0 0 5px rgba(102, 224, 181, .15); }
+    .hero-card {
+      padding: 26px; border: 1px solid rgba(255,255,255,.22); border-radius: 20px;
+      background: rgba(255,255,255,.11); box-shadow: 0 20px 55px rgba(8, 34, 56, .18);
+      backdrop-filter: blur(8px);
+    }
+    .hero-card .card-label { color: #c9f0e9; font-size: .75rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+    .hero-card h2 { margin: 10px 0 8px; font-size: 1.35rem; }
+    .hero-card p { margin: 0; font-size: .95rem; }
+    .hero-card ul { display: grid; gap: 14px; margin: 22px 0 0; padding: 0; list-style: none; }
+    .hero-card li { display: flex; gap: 11px; color: #f4f8fb; font-size: .92rem; }
+    .check { color: #8de6c5; font-weight: 900; }
+    .main-content { max-width: 1160px; padding: 72px 20px 40px; }
+    .section-heading { display: flex; justify-content: space-between; gap: 18px; align-items: end; margin-bottom: 22px; }
+    .section-heading h2 { margin: 5px 0 0; color: var(--ink); font-size: clamp(1.7rem, 3vw, 2.2rem); }
+    .section-kicker { color: var(--green); font-size: .75rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+    .text-link { color: var(--blue); font-weight: 700; text-decoration: none; }
+    .text-link:hover { text-decoration: underline; }
+    .content-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(270px, .6fr); gap: 22px; align-items: start; }
+    .panel { padding: 24px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); box-shadow: var(--shadow-card); }
+    .panel-title { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; }
+    .panel-title h3 { margin: 0; font-size: 1.1rem; }
+    .live-label { color: var(--green); font-size: .78rem; font-weight: 700; }
+    .issue-list { display: grid; gap: 11px; }
+    .issue-row { display: grid; grid-template-columns: 1fr auto; gap: 14px; padding: 16px; border: 1px solid var(--line); border-radius: 13px; }
+    .issue-row h4 { margin: 0 0 6px; color: var(--ink); font-size: .98rem; }
+    .issue-meta { display: flex; flex-wrap: wrap; gap: 8px 13px; color: var(--muted); font-size: .82rem; }
+    .issue-actions { display: flex; align-items: center; }
+    .issue-actions a { color: var(--blue); font-size: .82rem; font-weight: 700; text-decoration: none; white-space: nowrap; }
+    .badge { align-self: start; padding: 5px 10px; white-space: nowrap; }
+    .empty-state, .error-state { padding: 24px 12px; color: var(--muted); text-align: center; }
+    .error-state { color: #a63b3b; }
+    .steps { display: grid; gap: 18px; }
+    .step { display: grid; grid-template-columns: 36px 1fr; gap: 13px; align-items: start; }
+    .step-number { display: grid; width: 34px; height: 34px; place-items: center; border-radius: 11px; background: #e7f3f8; color: var(--blue); font-weight: 800; }
+    .step h4 { margin: 2px 0 4px; font-size: .96rem; }
+    .step p { margin: 0; color: var(--muted); font-size: .86rem; }
+    .guide-card { margin-top: 18px; padding: 20px; border-radius: 14px; background: #edf7f4; }
+    .guide-card strong { display: block; margin-bottom: 5px; color: #126a58; }
+    .guide-card p { margin: 0; color: #456b65; font-size: .88rem; }
+    footer { margin-top: 50px; padding: 27px 20px; background: #102f4b; }
+    footer .container { align-items: center; }
+    .footer-note { color: #c9d9e5; font-size: .86rem; }
+    .footer-links { display: flex; gap: 18px; }
+    .footer-links a { display: inline; margin: 0; color: white; font-size: .86rem; }
+
+    @media (max-width: 800px) {
+      .hero-layout, .content-grid { grid-template-columns: 1fr; }
+      .hero-layout { gap: 28px; }
+      .hero-card { max-width: 600px; }
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .nav-links { display: flex; }
+    }
+    @media (max-width: 600px) {
+      nav .container { align-items: flex-start; }
+      .nav-links { display: flex; gap: 3px; flex-wrap: wrap; justify-content: flex-end; }
+      .nav-links a { padding: 7px 8px; font-size: .78rem; }
+      .nav-links .btn-highlight { display: none; }
+      .hero { padding: 68px 18px 62px; }
+      .hero h1 { font-size: 2.6rem; }
+      .stats-grid { gap: 10px; }
+      .stat-card { padding: 17px; }
+      .stat-card .number { font-size: 1.8rem; }
+      .main-content { padding-top: 58px; }
+      .section-heading { align-items: start; flex-direction: column; }
+      .issue-row { grid-template-columns: 1fr; }
+      .issue-actions { justify-content: flex-start; }
+      footer .container { flex-direction: column; align-items: flex-start; }
+      .form-row, .detail-summary { grid-template-columns: 1fr; }
+      .dialog-panel { padding: 20px; }
+      #issues-map { height: 300px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <nav aria-label="Main navigation">
+      <div class="container">
+        <a class="brand" href="/" aria-label="CivicConnect home">
+          <span class="brand-mark" aria-hidden="true">CC</span>
+          <span class="brand-copy"><strong>CivicConnect</strong><small>Community issue reporting</small></span>
+        </a>
+        <ul class="nav-links">
+          <li><a href="#map">Map</a></li>
+          <li><a href="#reports">Find reports</a></li>
+          <li><a href="#how-it-works">How it works</a></li>
+          <li><button type="button" class="btn-highlight nav-report" id="report-open">Report an issue</button></li>
+          <li><button type="button" class="nav-login" id="login-open">Sign in</button></li>
+          <li><button type="button" class="nav-login" id="register-open">Register</button></li>
+          <li><button type="button" class="nav-login" id="admin-review-open" hidden>Admin review</button></li>
+          <li><span class="login-user" id="login-user" hidden></span></li>
+          <li><button type="button" class="nav-logout" id="logout-button" hidden>Sign out</button></li>
+          <li><a href="#about" class="btn-highlight">About</a></li>
+        </ul>
+      </div>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-content hero-layout">
+        <div>
+          <div class="eyebrow">A stronger neighborhood starts with a report</div>
+          <h1>See an issue? Report it. Track it here.</h1>
+          <p>Report local problems and follow updates from your community.</p>
+          <div class="hero-buttons">
+            <button type="button" class="btn btn-accent" id="hero-report-open">Report an issue</button>
+            <a class="btn btn-outline" href="#reports">Find reports</a>
+          </div>
+          <div class="hero-note"><span class="pulse" aria-hidden="true"></span><span id="connection-status" role="status">Connecting to CivicConnect…</span></div>
+        </div>
+        <aside class="hero-card" aria-label="CivicConnect workflow">
+          <div class="card-label">From report to resolution</div>
+          <h2>Make local progress visible.</h2>
+          <p>One shared place for residents and city teams to see what needs attention.</p>
+          <ul>
+            <li><span class="check" aria-hidden="true">✓</span> Tell us what needs fixing</li>
+            <li><span class="check" aria-hidden="true">✓</span> See reports from your community</li>
+            <li><span class="check" aria-hidden="true">✓</span> Track each report’s progress</li>
+          </ul>
+        </aside>
+      </div>
+    </section>
+
+    <section class="stats" id="admin-stats" aria-label="Administrator report statistics" hidden>
+      <p class="stats-message" id="stats-message" role="status" aria-live="polite" hidden></p>
+      <div class="stats-grid" id="stats-grid" hidden>
+        <article class="stat-card"><div class="number" id="stat-total">—</div><div class="label">Total Reports</div></article>
+        <article class="stat-card"><div class="number" id="stat-active">—</div><div class="label">Active Reports</div></article>
+        <article class="stat-card"><div class="number" id="stat-resolved">—</div><div class="label">Resolved</div></article>
+        <article class="stat-card"><div class="number" id="stat-rate">—</div><div class="label">Resolution Rate</div></article>
+      </div>
+    </section>
+
+    <section class="map-section" id="map" aria-labelledby="map-title">
+      <div class="section-kicker">Issue locations</div>
+      <h2 id="map-title">Reports on the map</h2>
+      <p class="map-note">Demo reports use sample locations around New Delhi, India. Select a marker to see its status.</p>
+      <p class="map-status" id="map-status" role="status" aria-live="polite">Loading report locations…</p>
+      <div id="issues-map" aria-label="Map showing reported civic issues"></div>
+    </section>
+
+    <section class="main-content" id="reports">
+      <div class="section-heading">
+        <div><div class="section-kicker">Community reports</div><h2>What needs attention?</h2></div>
+        <a class="text-link" href="#map">See report locations <span aria-hidden="true">→</span></a>
+      </div>
+      <div class="content-grid">
+        <section class="panel" aria-labelledby="latest-title">
+          <div class="panel-title"><h3 id="latest-title">Recent reports</h3><span class="live-label">Live data</span></div>
+          <div class="issue-list" id="issue-list" aria-live="polite">
+            <div class="empty-state">Loading community reports…</div>
+          </div>
+        </section>
+        <aside class="panel" id="how-it-works">
+          <div class="panel-title"><h3>How CivicConnect works</h3></div>
+          <div class="steps">
+            <div class="step"><span class="step-number">1</span><div><h4>Make a report</h4><p>Describe the problem and its location.</p></div></div>
+            <div class="step"><span class="step-number">2</span><div><h4>City team reviews it</h4><p>The status shows what is happening next.</p></div></div>
+            <div class="step"><span class="step-number">3</span><div><h4>Check for updates</h4><p>Open any report to see its progress.</p></div></div>
+          </div>
+          <div class="guide-card"><strong>Need help?</strong><p>Choose “Report an issue” to get started, or open a report to see its status and updates.</p></div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <dialog class="login-dialog" id="login-dialog" aria-labelledby="login-title">
+    <div class="login-panel">
+      <div class="login-heading">
+        <div>
+          <div class="section-kicker">Welcome back</div>
+          <h2 id="login-title">Sign in to CivicConnect</h2>
+          <p id="login-description">Use your registered email and password.</p>
+        </div>
+        <button type="button" class="login-close" id="login-close" aria-label="Close sign-in dialog">×</button>
+      </div>
+      <form class="login-form" id="login-form">
+        <div class="login-field">
+          <label for="login-email">Email address</label>
+          <input id="login-email" name="username" type="email" autocomplete="username" required>
+        </div>
+        <div class="login-field">
+          <label for="login-password">Password</label>
+          <input id="login-password" name="password" type="password" autocomplete="current-password" required>
+        </div>
+        <p class="login-message" id="login-message" role="status" aria-live="polite"></p>
+        <button type="submit" class="btn login-submit" id="login-submit">Sign in</button>
+        <p class="login-help">New to CivicConnect? <button type="button" class="inline-button" id="show-register">Create an account</button></p>
+        <div class="demo-login">
+          <strong>For the local project demo</strong>
+          <span>Admin: admin@example.com / admin123</span>
+          <button type="button" id="demo-login-fill">Fill demo admin login</button>
+        </div>
+        <p class="login-help">Citizen demo: alice@example.com / password123.</p>
+      </form>
+      <form class="login-form" id="registration-form" hidden>
+        <div class="login-field">
+          <label for="register-name">Full name</label>
+          <input id="register-name" name="name" autocomplete="name" required>
+        </div>
+        <div class="login-field">
+          <label for="register-email">Email address</label>
+          <input id="register-email" name="email" type="email" autocomplete="email" required>
+        </div>
+        <div class="login-field">
+          <label for="register-password">Password</label>
+          <input id="register-password" name="password" type="password" autocomplete="new-password" required>
+        </div>
+        <div class="login-field">
+          <label for="register-role">Account type</label>
+          <select id="register-role" name="role" required>
+            <option value="citizen">Citizen</option>
+            <option value="admin">Admin</option>
+          </select>
+        </div>
+        <div class="login-field" id="admin-invite-field" hidden>
+          <label for="admin-invite-code">Admin invite code</label>
+          <input id="admin-invite-code" name="admin_invite_code" type="password" autocomplete="off">
+        </div>
+        <p class="login-message" id="registration-message" role="status" aria-live="polite"></p>
+        <button type="submit" class="btn login-submit" id="register-submit">Create account</button>
+        <p class="login-help">Already registered? <button type="button" class="inline-button" id="show-login">Sign in</button></p>
+      </form>
+    </div>
+  </dialog>
+
+  <dialog class="app-dialog" id="report-dialog" aria-labelledby="report-title">
+    <div class="dialog-panel">
+      <div class="dialog-heading">
+        <div><div class="section-kicker">New report</div><h2 id="report-title">What needs fixing?</h2><p>Verify a photo before continuing to the location step.</p></div>
+        <button type="button" class="login-close" id="report-close" aria-label="Close report form">×</button>
+      </div>
+      <form class="dialog-form" id="report-form">
+        <section class="report-step" id="report-image-step" aria-labelledby="report-image-step-title">
+          <div>
+            <div class="section-kicker">Step 1 · Image verification</div>
+            <h3 id="report-image-step-title">Upload a photo</h3>
+            <p class="form-hint">Images are checked for readability, quality, and duplicates before you continue.</p>
+          </div>
+          <div class="form-field">
+            <label for="report-photo">Issue photo (required)</label>
+            <input id="report-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" required>
+            <img id="report-photo-preview" class="photo-preview" alt="Selected report photo preview" hidden>
+            <span class="form-hint" id="photo-check-message" role="status" aria-live="polite"></span>
+          </div>
+          <div class="dialog-actions">
+            <button type="button" class="secondary-action" id="report-cancel-image">Cancel</button>
+            <button type="button" class="btn report-next" id="report-next" disabled>Next</button>
+          </div>
+        </section>
+        <section class="report-step" id="report-location-step" aria-labelledby="report-location-step-title" hidden>
+          <div>
+            <div class="section-kicker">Step 3 · Map location</div>
+            <h3 id="report-location-step-title">Select the issue location</h3>
+          </div>
+          <div class="form-field">
+            <label for="report-location">Street, landmark, or neighborhood (optional)</label>
+            <input id="report-location" name="location_name" maxlength="100" placeholder="Add a nearby place name">
+            <span class="form-hint">The selected map pin will be saved with your report.</span>
+          </div>
+          <div class="location-controls">
+            <button type="button" class="secondary-action" id="use-current-location">Use My Current Location</button>
+            <span class="form-hint" id="location-message" role="status" aria-live="polite"></span>
+          </div>
+          <p class="form-hint">Choose a point on the map or drag the pin to adjust it.</p>
+          <div id="report-location-map" class="report-location-map" aria-label="Select report location on map"></div>
+          <p class="form-message" id="report-message" role="status" aria-live="polite"></p>
+          <div class="dialog-actions">
+            <button type="button" class="secondary-action" id="report-back">Back</button>
+            <button type="button" class="secondary-action" id="report-cancel">Cancel</button>
+            <button type="button" class="btn report-next" id="report-map-next" disabled>Next</button>
+          </div>
+        </section>
+        <section class="report-step" id="report-details-step" aria-labelledby="report-details-step-title" hidden>
+          <div>
+            <div class="section-kicker">Step 4 · Report details</div>
+            <h3 id="report-details-step-title">Describe the issue</h3>
+          </div>
+          <div class="form-field">
+            <label for="report-title-input">Short title</label>
+            <input id="report-title-input" name="title" maxlength="150" placeholder="For example: Pothole on Main Street" required>
+          </div>
+          <div class="form-field">
+            <label for="report-category">Type of problem</label>
+            <select id="report-category" name="category" required>
+              <option value="">Choose a category</option>
+              <option>Road &amp; Pothole</option>
+              <option>Streetlight</option>
+              <option>Garbage &amp; Sanitation</option>
+              <option>Water Supply</option>
+              <option>Drainage</option>
+              <option>Public Safety</option>
+              <option>Other</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="report-description">What happened?</label>
+            <textarea id="report-description" name="description" maxlength="2000" placeholder="Add a few details to help the city team." required></textarea>
+          </div>
+          <p class="form-message" id="report-details-message" role="status" aria-live="polite"></p>
+          <div class="dialog-actions">
+            <button type="button" class="secondary-action" id="report-back-map">Back</button>
+            <button type="button" class="secondary-action" id="report-cancel-details">Cancel</button>
+            <button type="submit" class="btn report-submit" id="report-submit" disabled>Send report</button>
+          </div>
+        </section>
+      </form>
+    </div>
+  </dialog>
+
+  <dialog class="app-dialog" id="issue-dialog" aria-labelledby="issue-detail-title">
+    <div class="dialog-panel">
+      <div class="dialog-heading">
+        <div><div class="section-kicker">Report details</div><h2 id="issue-detail-title">Issue details</h2></div>
+        <button type="button" class="login-close" id="issue-close" aria-label="Close issue details">×</button>
+      </div>
+      <div id="issue-detail-content" aria-live="polite"><p class="form-message">Loading report…</p></div>
+    </div>
+  </dialog>
+
+  <dialog class="app-dialog" id="admin-review-dialog" aria-labelledby="admin-review-title">
+    <div class="dialog-panel">
+      <div class="dialog-heading">
+        <div><div class="section-kicker">Administrator tools</div><h2 id="admin-review-title">Review new reports</h2></div>
+        <button type="button" class="login-close" id="admin-review-close" aria-label="Close admin review">×</button>
+      </div>
+      <p class="admin-note">Automated checks flag invalid, low-quality, duplicate, or possible screenshot uploads. They cannot prove an image is genuine or fake; AI, manipulation, and issue-relevance detection are unavailable.</p>
+      <p class="admin-review-status" id="admin-review-status" role="status" aria-live="polite"></p>
+      <div class="admin-review-list" id="admin-review-list"></div>
+      <h3>Recent image verification activity</h3>
+      <p class="admin-review-status" id="admin-image-activity-status" role="status" aria-live="polite"></p>
+      <div class="admin-review-list" id="admin-image-activity-list"></div>
+    </div>
+  </dialog>
+
+  <footer id="about">
+    <div class="container">
+      <div class="footer-note">CivicConnect helps communities report local issues and follow their progress. New Delhi reports shown here are illustrative demo data.</div>
+      <div class="footer-links"><a href="#how-it-works">How it works</a><a href="#reports">View reports</a></div>
+    </div>
+  </footer>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+  <script>
+    const numberFormat = new Intl.NumberFormat();
+    let accessToken = null;
+    let signedInUser = null;
+    let reportAfterLogin = false;
+    const loginDialog = document.getElementById("login-dialog");
+    const loginForm = document.getElementById("login-form");
+    const registrationForm = document.getElementById("registration-form");
+    const loginMessage = document.getElementById("login-message");
+    const reportDialog = document.getElementById("report-dialog");
+    const reportForm = document.getElementById("report-form");
+    const reportImageStep = document.getElementById("report-image-step");
+    const reportLocationStep = document.getElementById("report-location-step");
+    const reportDetailsStep = document.getElementById("report-details-step");
+    const reportNextButton = document.getElementById("report-next");
+    const reportMapNextButton = document.getElementById("report-map-next");
+    const issueDialog = document.getElementById("issue-dialog");
+    const adminReviewDialog = document.getElementById("admin-review-dialog");
+    const adminReviewList = document.getElementById("admin-review-list");
+    const adminReviewStatus = document.getElementById("admin-review-status");
+    const adminImageActivityList = document.getElementById("admin-image-activity-list");
+    const adminImageActivityStatus = document.getElementById("admin-image-activity-status");
+    let issueMap = null;
+    let issueMarkerLayer = null;
+    let reportLocationMap = null;
+    let reportLocationMarker = null;
+    let selectedLocation = null;
+    let locationSaved = false;
+    let selectedPhotoReview = null;
+    let photoValidationFile = null;
+    let photoPreviewUrl = null;
+    let verificationInProgress = false;
+    const statusClass = {
+      "reported": "badge-reported",
+      "verified": "badge-verified",
+      "in progress": "badge-in-progress",
+      "resolved": "badge-resolved"
+    };
+
+    function updateLoginState() {
+      const signedIn = Boolean(accessToken && signedInUser);
+      document.getElementById("login-open").hidden = signedIn;
+      document.getElementById("login-user").hidden = !signedIn;
+      document.getElementById("logout-button").hidden = !signedIn;
+      document.getElementById("admin-review-open").hidden =
+        !signedIn || signedInUser.role !== "admin";
+      document.getElementById("login-user").textContent = signedIn
+        ? `Signed in as ${signedInUser.name}`
+        : "";
+      if (signedIn && signedInUser.role === "admin") {
+        loadAdminStats();
+      } else {
+        hideAdminStats();
+      }
+    }
+
+    function isImageVerified(review) {
+      return Boolean(
+        review &&
+        review.file_valid === true &&
+        review.verification_status === "passed" &&
+        review.duplicate_status === "none" &&
+        review.quality_status === "passed" &&
+        review.can_continue === true &&
+        typeof review.image_id === "string"
+      );
+    }
+
+    function showLoginForm(message = "") {
+      loginForm.hidden = false;
+      registrationForm.hidden = true;
+      document.getElementById("login-title").textContent = "Sign in to CivicConnect";
+      document.getElementById("login-description").textContent = "Use your registered email and password.";
+      loginMessage.textContent = message;
+      loginMessage.classList.remove("error");
+      document.getElementById("registration-message").textContent = "";
+      document.getElementById("registration-message").classList.remove("error");
+    }
+
+    function showRegistrationForm() {
+      loginForm.hidden = true;
+      registrationForm.hidden = false;
+      document.getElementById("login-title").textContent = "Create your account";
+      document.getElementById("login-description").textContent = "Join CivicConnect to report and follow local issues.";
+      loginMessage.textContent = "";
+      document.getElementById("registration-message").textContent = "";
+      document.getElementById("registration-message").classList.remove("error");
+    }
+
+    document.getElementById("login-open").addEventListener("click", () => {
+      showLoginForm();
+      loginDialog.showModal();
+      document.getElementById("login-email").focus();
+    });
+
+    document.getElementById("register-open").addEventListener("click", () => {
+      showRegistrationForm();
+      loginDialog.showModal();
+      document.getElementById("register-name").focus();
+    });
+
+    document.getElementById("show-register").addEventListener("click", showRegistrationForm);
+    document.getElementById("show-login").addEventListener("click", () => showLoginForm());
+
+    document.getElementById("login-close").addEventListener("click", () => {
+      reportAfterLogin = false;
+      loginDialog.close();
+    });
+
+    document.getElementById("demo-login-fill").addEventListener("click", () => {
+      document.getElementById("login-email").value = "admin@example.com";
+      document.getElementById("login-password").value = "admin123";
+      loginForm.requestSubmit();
+    });
+
+    function setReportLocation(latitude, longitude, centerMap = true, clearLocationSaved = true) {
+      if (!Number.isFinite(latitude) || !Number.isFinite(longitude) ||
+          latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) {
+        return;
+      }
+      if (!window.L || !reportLocationMap) {
+        document.getElementById("location-message").textContent =
+          "The map is unavailable. Please refresh the page and try again.";
+        return;
+      }
+      selectedLocation = { latitude, longitude };
+      if (clearLocationSaved) locationSaved = false;
+      reportMapNextButton.disabled = !isImageVerified(selectedPhotoReview);
+      document.getElementById("report-submit").disabled =
+        !locationSaved || !isImageVerified(selectedPhotoReview);
+      const point = [latitude, longitude];
+      if (!reportLocationMarker) {
+        reportLocationMarker = L.marker(point, { draggable: true }).addTo(reportLocationMap);
+        reportLocationMarker.on("dragend", event => {
+          const moved = event.target.getLatLng();
+          setReportLocation(moved.lat, moved.lng, false);
+        });
+      } else {
+        reportLocationMarker.setLatLng(point);
+      }
+      if (centerMap) reportLocationMap.setView(point, Math.max(reportLocationMap.getZoom(), 15));
+      document.getElementById("location-message").textContent = "Location selected on map.";
+    }
+
+    function initializeReportMap() {
+      const message = document.getElementById("location-message");
+      if (!window.L) {
+        message.textContent = "The map is unavailable. Please refresh the page and try again.";
+        return;
+      }
+      if (!reportLocationMap) {
+        reportLocationMap = L.map("report-location-map").setView([28.6139, 77.2090], 12);
+        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          maxZoom: 19,
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
+        }).addTo(reportLocationMap);
+        reportLocationMap.on("click", event => {
+          setReportLocation(event.latlng.lat, event.latlng.lng, false);
+        });
+      }
+      requestAnimationFrame(() => reportLocationMap.invalidateSize());
+      if (selectedLocation && !reportLocationMarker) {
+        setReportLocation(selectedLocation.latitude, selectedLocation.longitude, true, false);
+      }
+    }
+
+    function openReportForm() {
+      if (!signedInUser) {
+        reportAfterLogin = true;
+        loginMessage.textContent = "Sign in before sending a report.";
+        loginMessage.classList.remove("error");
+        loginDialog.showModal();
+        document.getElementById("login-email").focus();
+        return;
+      }
+      document.getElementById("report-message").textContent = "";
+      reportImageStep.hidden = false;
+      reportLocationStep.hidden = true;
+      reportDetailsStep.hidden = true;
+      reportNextButton.disabled = !isImageVerified(selectedPhotoReview);
+      reportMapNextButton.disabled = !selectedLocation || !isImageVerified(selectedPhotoReview);
+      document.getElementById("report-submit").disabled = true;
+      reportDialog.showModal();
+    }
+
+    document.getElementById("report-open").addEventListener("click", openReportForm);
+    document.getElementById("hero-report-open").addEventListener("click", openReportForm);
+    document.getElementById("report-cancel-image").addEventListener("click", () => reportDialog.close());
+    document.getElementById("report-close").addEventListener("click", () => reportDialog.close());
+    document.getElementById("report-cancel").addEventListener("click", () => reportDialog.close());
+    document.getElementById("report-cancel-details").addEventListener("click", () => reportDialog.close());
+    document.getElementById("report-back").addEventListener("click", () => {
+      reportLocationStep.hidden = true;
+      reportImageStep.hidden = false;
+      document.getElementById("report-message").textContent = "";
+      reportNextButton.disabled = !isImageVerified(selectedPhotoReview);
+    });
+    reportNextButton.addEventListener("click", async () => {
+      if (verificationInProgress || !isImageVerified(selectedPhotoReview)) return;
+      const review = selectedPhotoReview;
+      const photoFile = photoValidationFile;
+      verificationInProgress = true;
+      reportNextButton.disabled = true;
+      const status = document.getElementById("photo-check-message");
+      status.classList.remove("error", "success");
+      status.textContent = "Confirming verification with the server...";
+      try {
+        const params = new URLSearchParams({ image_id: review.image_id });
+        const response = await fetch(`/api/issues/verify-photo?${params}`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${accessToken}` }
+        });
+        const result = await response.json();
+        if (!response.ok) {
+          throw new Error(typeof result.detail === "string"
+            ? result.detail
+            : "The image could not be verified.");
+        }
+        if (
+          photoValidationFile !== photoFile ||
+          selectedPhotoReview !== review ||
+          result.verification_status !== "passed" ||
+          result.image_id !== review.image_id ||
+          result.can_continue !== true
+        ) {
+          throw new Error("The image did not pass required server-side verification checks.");
+        }
+        reportImageStep.hidden = true;
+        reportLocationStep.hidden = false;
+        reportDetailsStep.hidden = true;
+        document.getElementById("report-message").textContent = "";
+        initializeReportMap();
+      } catch (error) {
+        status.textContent = error.message || "The image could not be verified.";
+        status.classList.add("error");
+      } finally {
+        verificationInProgress = false;
+        if (!reportImageStep.hidden) {
+          reportNextButton.disabled = !isImageVerified(selectedPhotoReview);
+        }
+      }
+    });
+    document.getElementById("report-back-map").addEventListener("click", () => {
+      reportDetailsStep.hidden = true;
+      reportLocationStep.hidden = false;
+      document.getElementById("report-details-message").textContent = "";
+      reportMapNextButton.disabled = !selectedLocation || !isImageVerified(selectedPhotoReview);
+      requestAnimationFrame(() => reportLocationMap && reportLocationMap.invalidateSize());
+    });
+    document.getElementById("report-location").addEventListener("input", () => {
+      if (!reportLocationStep.hidden) locationSaved = false;
+    });
+    reportMapNextButton.addEventListener("click", async () => {
+      if (
+        verificationInProgress ||
+        !isImageVerified(selectedPhotoReview) ||
+        !selectedLocation
+      ) return;
+      verificationInProgress = true;
+      reportMapNextButton.disabled = true;
+      const message = document.getElementById("report-message");
+      message.classList.remove("error");
+      message.textContent = "Saving the selected location…";
+      try {
+        const params = new URLSearchParams({
+          image_id: selectedPhotoReview.image_id,
+          latitude: selectedLocation.latitude.toString(),
+          longitude: selectedLocation.longitude.toString(),
+          location_name: document.getElementById("report-location").value
+        });
+        const response = await fetch(`/api/issues/select-location?${params}`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${accessToken}` }
+        });
+        const result = await response.json();
+        if (!response.ok || result.location_selected !== true) {
+          throw new Error(typeof result.detail === "string"
+            ? result.detail
+            : "The selected location could not be saved.");
+        }
+        locationSaved = true;
+        reportLocationStep.hidden = true;
+        reportDetailsStep.hidden = false;
+        document.getElementById("report-submit").disabled = false;
+        message.textContent = "";
+      } catch (error) {
+        message.textContent = error.message || "The selected location could not be saved.";
+        message.classList.add("error");
+        reportMapNextButton.disabled = !selectedLocation;
+      } finally {
+        verificationInProgress = false;
+      }
+    });
+    document.getElementById("issue-close").addEventListener("click", () => issueDialog.close());
+    document.getElementById("admin-review-close").addEventListener("click", () => adminReviewDialog.close());
+    document.getElementById("admin-review-open").addEventListener("click", () => {
+      adminReviewDialog.showModal();
+      loadAdminReviewQueue();
+      loadAdminImageActivity();
+    });
+
+    for (const dialog of [reportDialog, issueDialog, adminReviewDialog]) {
+      dialog.addEventListener("click", event => {
+        if (event.target === dialog) dialog.close();
+      });
+    }
+
+    loginDialog.addEventListener("click", event => {
+      if (event.target === loginDialog) {
+        loginDialog.close();
+      }
+    });
+
+    document.getElementById("logout-button").addEventListener("click", () => {
+      accessToken = null;
+      signedInUser = null;
+      updateLoginState();
+    });
+
+    const registrationRole = document.getElementById("register-role");
+    const adminInviteField = document.getElementById("admin-invite-field");
+    const adminInviteInput = document.getElementById("admin-invite-code");
+    registrationRole.addEventListener("change", () => {
+      const needsInvite = registrationRole.value === "admin";
+      adminInviteField.hidden = !needsInvite;
+      adminInviteInput.required = needsInvite;
+      if (!needsInvite) adminInviteInput.value = "";
+    });
+
+    registrationForm.addEventListener("submit", async event => {
+      event.preventDefault();
+      const submitButton = document.getElementById("register-submit");
+      const message = document.getElementById("registration-message");
+      submitButton.disabled = true;
+      message.classList.remove("error");
+      message.textContent = "Creating your account…";
+
+      try {
+        const formData = new FormData(registrationForm);
+        const response = await fetch("/api/auth/register", {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: new URLSearchParams(formData)
+        });
+        const result = await response.json();
+        if (!response.ok) {
+          throw new Error(typeof result.detail === "string" ? result.detail : "Could not create your account.");
+        }
+
+        const email = formData.get("email");
+        registrationForm.reset();
+        adminInviteField.hidden = true;
+        adminInviteInput.required = false;
+        showLoginForm("Account created. You can now sign in.");
+        document.getElementById("login-email").value = email;
+      } catch (error) {
+        message.textContent = error.message || "Could not create your account. Please try again.";
+        message.classList.add("error");
+      } finally {
+        submitButton.disabled = false;
+      }
+    });
+
+    loginForm.addEventListener("submit", async event => {
+      event.preventDefault();
+      const submitButton = document.getElementById("login-submit");
+      const formData = new FormData(loginForm);
+      submitButton.disabled = true;
+      loginMessage.classList.remove("error");
+      loginMessage.textContent = "Signing in…";
+
+      try {
+        const response = await fetch("/api/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: new URLSearchParams(formData)
+        });
+        const result = await response.json();
+        if (!response.ok) {
+          loginMessage.textContent = typeof result.detail === "string"
+            ? result.detail
+            : "Sign-in failed. Check your email and password.";
+          loginMessage.classList.add("error");
+          return;
+        }
+        if (!result.access_token || !result.user || !result.user.name) {
+          throw new Error("The sign-in response was incomplete.");
+        }
+
+        accessToken = result.access_token;
+        signedInUser = result.user;
+        updateLoginState();
+        loginDialog.close();
+        loginForm.reset();
+        if (reportAfterLogin) {
+          reportAfterLogin = false;
+          openReportForm();
+        }
+      } catch {
+        loginMessage.textContent = "Could not connect to the sign-in service. Try again.";
+        loginMessage.classList.add("error");
+      } finally {
+        submitButton.disabled = false;
+      }
+    });
+
+    function showIssueError(message) {
+      const list = document.getElementById("issue-list");
+      list.replaceChildren();
+      const error = document.createElement("div");
+      error.className = "error-state";
+      error.textContent = message;
+      list.append(error);
+    }
+
+    function addIssue(issue) {
+      const row = document.createElement("article");
+      row.className = "issue-row";
+
+      const details = document.createElement("div");
+      const title = document.createElement("h4");
+      title.textContent = issue.title || "Untitled report";
+      const meta = document.createElement("div");
+      meta.className = "issue-meta";
+      for (const value of [
+        issue.complaint_id || "No ID",
+        issue.category || "Uncategorized",
+        `${numberFormat.format(issue.support_count || 0)} supporters`
+      ]) {
+        const item = document.createElement("span");
+        item.textContent = value;
+        meta.append(item);
+      }
+      details.append(title, meta);
+
+      const actions = document.createElement("div");
+      actions.className = "issue-actions";
+      const link = document.createElement("a");
+      link.href = `#report-${encodeURIComponent(issue.complaint_id)}`;
+      link.dataset.issueId = issue.complaint_id;
+      link.textContent = "View details →";
+      actions.append(link);
+
+      const badge = document.createElement("span");
+      badge.className = "badge";
+      const currentStatus = issue.status || "Reported";
+      badge.classList.add(statusClass[currentStatus.toLowerCase()] || "badge-pending");
+      badge.textContent = currentStatus;
+
+      row.append(details, badge, actions);
+      document.getElementById("issue-list").append(row);
+    }
+
+    async function showIssueDetails(issueId) {
+      const content = document.getElementById("issue-detail-content");
+      document.getElementById("issue-detail-title").textContent = `Report ${issueId}`;
+      content.replaceChildren();
+      const loading = document.createElement("p");
+      loading.className = "form-message";
+      loading.textContent = "Loading report…";
+      content.append(loading);
+      if (!issueDialog.open) issueDialog.showModal();
+
+      try {
+        const response = await fetch(`/api/issues/${encodeURIComponent(issueId)}`);
+        const issue = await response.json();
+        if (!response.ok) {
+          throw new Error(typeof issue.detail === "string" ? issue.detail : "Could not load this report.");
+        }
+
+        content.replaceChildren();
+        const badge = document.createElement("span");
+        badge.className = "badge";
+        badge.classList.add(statusClass[(issue.status || "Reported").toLowerCase()] || "badge-pending");
+        badge.textContent = issue.status || "Reported";
+        content.append(badge);
+
+        const statusDescriptions = {
+          "Reported": "The report has been received.",
+          "Verified": "The problem has been checked.",
+          "In Progress": "Work is underway.",
+          "Resolved": "The issue is marked as fixed."
+        };
+        const statusNote = document.createElement("p");
+        statusNote.className = "detail-status-note";
+        statusNote.textContent = statusDescriptions[issue.status] || "The report status is being updated.";
+        content.append(statusNote);
+
+        const summary = document.createElement("div");
+        summary.className = "detail-summary";
+        let supportCountText;
+        for (const [label, value] of [
+          ["Category", issue.category || "Not specified"],
+          ["Department", issue.department || "Not assigned"],
+          ["Location", issue.location_name || issue.address || "Not specified"],
+          ["Community support", `${numberFormat.format(issue.support_count || 0)} supporters`]
+        ]) {
+          const item = document.createElement("div");
+          item.className = "detail-item";
+          const heading = document.createElement("strong");
+          heading.textContent = label;
+          const text = document.createElement("span");
+          text.textContent = value;
+          if (label === "Community support") supportCountText = text;
+          item.append(heading, text);
+          summary.append(item);
+        }
+        if (accessToken && signedInUser && signedInUser.role === "admin") {
+          const item = document.createElement("div");
+          item.className = "detail-item";
+          const heading = document.createElement("strong");
+          heading.textContent = "Priority";
+          const text = document.createElement("span");
+          text.textContent = `${issue.priority || "Low"} (${numberFormat.format(issue.priority_score || 0)} / 100)`;
+          item.append(heading, text);
+          summary.append(item);
+        }
+        content.append(summary);
+
+        if (accessToken && signedInUser && signedInUser.role === "citizen") {
+          const controls = document.createElement("div");
+          controls.className = "detail-controls";
+          const supportButton = document.createElement("button");
+          supportButton.type = "button";
+          supportButton.className = "support-button";
+          supportButton.disabled = true;
+          supportButton.textContent = "👍 Support Issue";
+          const supportMessage = document.createElement("p");
+          supportMessage.className = "detail-control-message";
+          supportMessage.textContent = "Checking your support status…";
+          controls.append(supportButton, supportMessage);
+          content.append(controls);
+
+          let isSupported = false;
+          const updateSupportControls = () => {
+            supportButton.textContent = isSupported ? "Remove Support" : "👍 Support Issue";
+            supportMessage.textContent = isSupported
+              ? "You already supported this issue."
+              : "Support this issue to help raise its priority.";
+          };
+
+          try {
+            const response = await fetch(
+              `/api/support/${encodeURIComponent(issueId)}/status`,
+              { headers: { Authorization: `Bearer ${accessToken}` } }
+            );
+            const result = await response.json();
+            if (!response.ok) {
+              throw new Error(typeof result.detail === "string" ? result.detail : "Could not load support status.");
+            }
+            isSupported = result.supported === true;
+            supportCountText.textContent = `${numberFormat.format(result.support_count || 0)} supporters`;
+            updateSupportControls();
+            supportButton.disabled = false;
+          } catch (error) {
+            supportMessage.textContent = error.message || "Could not load support status.";
+            supportMessage.classList.add("error");
+          }
+
+          supportButton.addEventListener("click", async () => {
+            supportButton.disabled = true;
+            supportMessage.classList.remove("error");
+            supportMessage.textContent = isSupported ? "Removing support…" : "Adding your support…";
+            try {
+              const response = await fetch(
+                `/api/support/${encodeURIComponent(issueId)}/upvote`,
+                {
+                  method: isSupported ? "DELETE" : "POST",
+                  headers: { Authorization: `Bearer ${accessToken}` }
+                }
+              );
+              const result = await response.json();
+              if (!response.ok) {
+                throw new Error(typeof result.detail === "string" ? result.detail : "Could not update your support.");
+              }
+              isSupported = result.supported === true;
+              supportCountText.textContent = `${numberFormat.format(result.support_count || 0)} supporters`;
+              updateSupportControls();
+            } catch (error) {
+              supportMessage.textContent = error.message || "Could not update your support.";
+              supportMessage.classList.add("error");
+            } finally {
+              supportButton.disabled = false;
+            }
+          });
+        }
+
+        if (accessToken && signedInUser && signedInUser.role === "admin") {
+          const controls = document.createElement("div");
+          controls.className = "detail-controls";
+          const label = document.createElement("label");
+          label.textContent = "Assign department";
+          const select = document.createElement("select");
+          select.setAttribute("aria-label", "Assign department");
+          select.disabled = true;
+          const status = document.createElement("p");
+          status.className = "detail-control-message";
+          status.textContent = "Loading departments…";
+          controls.append(label, select, status);
+          content.append(controls);
+
+          try {
+            const response = await fetch("/api/admin/departments", {
+              headers: { Authorization: `Bearer ${accessToken}` }
+            });
+            const departments = await response.json();
+            if (!response.ok) {
+              throw new Error(typeof departments.detail === "string" ? departments.detail : "Could not load departments.");
+            }
+
+            for (const department of departments) {
+              const option = document.createElement("option");
+              option.value = department.id;
+              option.textContent = department.name;
+              select.append(option);
+            }
+            select.value = issue.department_id == null ? "" : String(issue.department_id);
+            select.disabled = false;
+            status.textContent = "";
+          } catch (error) {
+            status.textContent = error.message || "Could not load departments.";
+            status.classList.add("error");
+          }
+
+          select.addEventListener("change", async () => {
+            if (!select.value) return;
+            select.disabled = true;
+            status.classList.remove("error");
+            status.textContent = "Saving department…";
+            try {
+              const params = new URLSearchParams({ department_id: select.value });
+              const response = await fetch(
+                `/api/admin/complaint/${encodeURIComponent(issueId)}/department?${params}`,
+                {
+                  method: "PUT",
+                  headers: { Authorization: `Bearer ${accessToken}` }
+                }
+              );
+              const result = await response.json();
+              if (!response.ok) {
+                throw new Error(typeof result.detail === "string" ? result.detail : "Could not update department.");
+              }
+              await showIssueDetails(issueId);
+            } catch (error) {
+              status.textContent = error.message || "Could not update department.";
+              status.classList.add("error");
+              select.disabled = false;
+            }
+          });
+        }
+
+        const description = document.createElement("p");
+        description.className = "detail-description";
+        description.textContent = issue.description || "No description provided.";
+        content.append(description);
+
+        if (issue.photo_path) {
+          const photo = document.createElement("img");
+          photo.className = "photo-preview";
+          photo.src = issue.photo_path;
+          photo.alt = `Photo evidence for ${issue.title || issue.complaint_id}`;
+          content.append(photo);
+
+          const photoNote = document.createElement("p");
+          photoNote.className = "form-hint";
+          photoNote.textContent = issue.image_duplicate_type === "none"
+            ? "Image passed the required checks and appears unique within CivicConnect. Automated checks cannot guarantee originality."
+            : issue.image_duplicate_type
+              ? "This image was flagged as a duplicate."
+              : "Image originality could not be confidently verified.";
+          content.append(photoNote);
+        }
+
+        const updatesHeading = document.createElement("h3");
+        updatesHeading.textContent = "Progress updates";
+        content.append(updatesHeading);
+        if (issue.updates && issue.updates.length) {
+          const updates = document.createElement("ul");
+          updates.className = "detail-updates";
+          for (const update of issue.updates) {
+            const item = document.createElement("li");
+            const title = document.createElement("strong");
+            title.textContent = update.new_status || "Status updated";
+            const note = document.createElement("p");
+            note.textContent = update.note || "The report status changed.";
+            item.append(title, note);
+            updates.append(item);
+          }
+          content.append(updates);
+        } else {
+          const noUpdates = document.createElement("p");
+          noUpdates.className = "form-message";
+          noUpdates.textContent = "No progress updates yet.";
+          content.append(noUpdates);
+        }
+      } catch (error) {
+        content.replaceChildren();
+        const message = document.createElement("p");
+        message.className = "form-message error";
+        message.textContent = error.message || "Could not load this report. Please try again.";
+        content.append(message);
+      }
+    }
+
+    async function loadIssueMap() {
+      const mapStatus = document.getElementById("map-status");
+      try {
+        if (!window.L) throw new Error("Map library is unavailable.");
+        if (!L.markerClusterGroup) throw new Error("Map marker clustering is unavailable.");
+        if (!issueMap) {
+          issueMap = L.map("issues-map").setView([28.6139, 77.2090], 12);
+          L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            maxZoom: 19,
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
+          }).addTo(issueMap);
+          issueMarkerLayer = L.markerClusterGroup({ showCoverageOnHover: false }).addTo(issueMap);
+        }
+
+        const response = await fetch("/api/map/issues");
+        const issues = await response.json();
+        if (!response.ok) throw new Error("The map service returned an error.");
+
+        issueMarkerLayer.clearLayers();
+        const bounds = [];
+        for (const issue of issues) {
+          const latitude = Number(issue.latitude);
+          const longitude = Number(issue.longitude);
+          if (!Number.isFinite(latitude) || !Number.isFinite(longitude) ||
+              latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) {
+            continue;
+          }
+
+          const marker = L.marker([latitude, longitude]).addTo(issueMarkerLayer);
+          const popup = document.createElement("div");
+          const title = document.createElement("strong");
+          title.className = "map-popup-title";
+          title.textContent = issue.title || issue.complaint_id;
+          const meta = document.createElement("p");
+          meta.className = "map-popup-meta";
+          meta.textContent = `${issue.complaint_id} · ${issue.location_name || "Location not specified"} · ${issue.status}`;
+          const detailsButton = document.createElement("button");
+          detailsButton.type = "button";
+          detailsButton.className = "map-popup-button";
+          detailsButton.textContent = "View report";
+          detailsButton.addEventListener("click", () => showIssueDetails(issue.complaint_id));
+          popup.append(title, meta, detailsButton);
+          marker.bindPopup(popup);
+          bounds.push([latitude, longitude]);
+        }
+
+        if (bounds.length > 1) {
+          issueMap.fitBounds(bounds, { padding: [24, 24], maxZoom: 13 });
+        } else if (bounds.length === 1) {
+          issueMap.setView(bounds[0], 14);
+        }
+        mapStatus.textContent = bounds.length
+          ? `${bounds.length} report${bounds.length === 1 ? "" : "s"} shown on the map.`
+          : "No reports with valid map coordinates yet.";
+        issueMap.invalidateSize();
+      } catch (error) {
+        mapStatus.textContent = error.message || "Map locations could not be loaded.";
+      }
+    }
+
+    async function loadAdminReviewQueue() {
+      adminReviewStatus.textContent = "Loading reports for review…";
+      adminReviewList.replaceChildren();
+      try {
+        const response = await fetch("/api/admin/review-queue", {
+          headers: { Authorization: `Bearer ${accessToken}` }
+        });
+        const reports = await response.json();
+        if (!response.ok) {
+          throw new Error(typeof reports.detail === "string"
+            ? reports.detail
+            : "Could not load reports for review.");
+        }
+
+        adminReviewStatus.textContent = reports.length
+          ? `${reports.length} report${reports.length === 1 ? "" : "s"} waiting for approval.`
+          : "No new reports need approval.";
+        for (const report of reports) {
+          const card = document.createElement("article");
+          card.className = "admin-review-card";
+
+          const title = document.createElement("h3");
+          title.textContent = `${report.complaint_id}: ${report.title}`;
+          const meta = document.createElement("p");
+          meta.className = "admin-review-meta";
+          meta.textContent = `${report.category} · ${report.location_name || "Location not specified"}`;
+          const description = document.createElement("p");
+          description.className = "admin-review-description";
+          description.textContent = report.description;
+          card.append(title, meta, description);
+
+          const imageCheck = report.image_check;
+          const imageStatus = document.createElement("p");
+          imageStatus.className = "admin-image-check";
+          imageStatus.textContent = imageCheck.message;
+          card.append(imageStatus);
+          if (imageCheck.photo_path && imageCheck.file_valid) {
+            const photo = document.createElement("img");
+            photo.className = "admin-review-photo";
+            photo.src = imageCheck.photo_path;
+            photo.alt = `Uploaded photo for ${report.complaint_id}`;
+            card.append(photo);
+          }
+
+          const actions = document.createElement("div");
+          actions.className = "admin-review-actions";
+          const detailsButton = document.createElement("button");
+          detailsButton.type = "button";
+          detailsButton.className = "secondary-action";
+          detailsButton.dataset.reviewDetails = report.complaint_id;
+          detailsButton.textContent = "View full report";
+          const approveButton = document.createElement("button");
+          approveButton.type = "button";
+          approveButton.className = "admin-approve";
+          approveButton.dataset.approveId = report.complaint_id;
+          approveButton.textContent = "Approve and verify";
+          actions.append(detailsButton, approveButton);
+          card.append(actions);
+          adminReviewList.append(card);
+        }
+      } catch (error) {
+        adminReviewStatus.textContent = error.message || "Could not load reports for review.";
+      }
+    }
+
+    async function loadAdminImageActivity() {
+      adminImageActivityStatus.textContent = "Loading image verification activity…";
+      adminImageActivityList.replaceChildren();
+      try {
+        const response = await fetch("/api/admin/image-verifications?limit=30", {
+          headers: { Authorization: `Bearer ${accessToken}` }
+        });
+        const activity = await response.json();
+        if (!response.ok) {
+          throw new Error(typeof activity.detail === "string"
+            ? activity.detail
+            : "Could not load image verification activity.");
+        }
+        adminImageActivityStatus.textContent = activity.length
+          ? `${activity.length} recent upload checks. Repeated duplicate attempts are flagged, not automatically banned.`
+          : "No image verification activity yet.";
+        for (const item of activity) {
+          const card = document.createElement("article");
+          card.className = "admin-review-card";
+          const title = document.createElement("h3");
+          title.textContent = `${item.image_id} · ${item.verification_status}`;
+          const summary = document.createElement("p");
+          summary.className = "admin-review-meta";
+          summary.textContent =
+            `User ${item.user_id} · ${item.file_type || "unknown file"} · ` +
+            `${item.width || "?"}×${item.height || "?"} · ` +
+            `duplicate: ${item.duplicate_status} · quality: ${item.quality_status}`;
+          const checks = document.createElement("p");
+          checks.className = "admin-image-check";
+          const similarity = Number.isFinite(item.similarity_score)
+            ? `${(item.similarity_score * 100).toFixed(1)}%`
+            : "not available";
+          checks.textContent =
+            `Similarity: ${similarity} · screenshot: ${item.screenshot_status} · ` +
+            `editing metadata: ${item.metadata_editing_flag ? "flagged" : "not flagged"} · ` +
+            `AI/manipulation/relevance: ${item.ai_detection_result}/` +
+            `${item.manipulation_result}/${item.relevance_result}`;
+          const duplicateActivity = document.createElement("p");
+          duplicateActivity.className = "admin-image-check";
+          duplicateActivity.textContent =
+            `Duplicate attempts by user: ${item.repeated_duplicate_count} · ` +
+            `${item.suspicious_activity ? "Repeated activity flagged for review" : "No repeated-activity flag"} · ` +
+            `verified: ${item.verification_timestamp || "time unavailable"}`;
+          const hashes = document.createElement("p");
+          hashes.className = "admin-review-meta";
+          hashes.textContent = `SHA-256: ${item.sha256 || "unavailable"} · pHash: ${item.phash || "unavailable"}`;
+          card.append(title, summary, checks, duplicateActivity, hashes);
+          adminImageActivityList.append(card);
+        }
+      } catch (error) {
+        adminImageActivityStatus.textContent =
+          error.message || "Could not load image verification activity.";
+      }
+    }
+
+    adminReviewList.addEventListener("click", async event => {
+      const detailsButton = event.target.closest("[data-review-details]");
+      if (detailsButton) {
+        showIssueDetails(detailsButton.dataset.reviewDetails);
+        return;
+      }
+
+      const approveButton = event.target.closest("[data-approve-id]");
+      if (!approveButton) return;
+      const complaintId = approveButton.dataset.approveId;
+      approveButton.disabled = true;
+      adminReviewStatus.textContent = `Approving ${complaintId}…`;
+      try {
+        const response = await fetch(
+          `/api/admin/complaint/${encodeURIComponent(complaintId)}/approve`,
+          {
+            method: "POST",
+            headers: { Authorization: `Bearer ${accessToken}` }
+          }
+        );
+        const result = await response.json();
+        if (!response.ok) {
+          throw new Error(typeof result.detail === "string" ? result.detail : "Could not approve this report.");
+        }
+        await Promise.all([
+          loadAdminReviewQueue(),
+          loadAdminImageActivity(),
+          loadDashboard(),
+          loadIssueMap()
+        ]);
+      } catch (error) {
+        adminReviewStatus.textContent = error.message || "Could not approve this report.";
+      } finally {
+        approveButton.disabled = false;
+      }
+    });
+
+    document.getElementById("issue-list").addEventListener("click", event => {
+      const link = event.target.closest("[data-issue-id]");
+      if (!link) return;
+      event.preventDefault();
+      showIssueDetails(link.dataset.issueId);
+    });
+
+    document.getElementById("use-current-location").addEventListener("click", () => {
+      const message = document.getElementById("location-message");
+      if (!navigator.geolocation) {
+        message.textContent = "Location is unavailable. Please place the pin on the map.";
+        return;
+      }
+
+      message.textContent = "Requesting your location…";
+      navigator.geolocation.getCurrentPosition(
+        position => {
+          setReportLocation(position.coords.latitude, position.coords.longitude);
+        },
+        error => {
+          message.textContent = error.code === error.PERMISSION_DENIED
+            ? "Location permission was denied. Please select your location by placing the pin on the map."
+            : "Could not detect your location. Please select it by placing the pin on the map.";
+        },
+        { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 }
+      );
+    });
+
+    async function validatePhotoFile(file) {
+      const imageData = new FormData();
+      imageData.append("file", file);
+      const response = await fetch("/api/issues/upload-photo", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${accessToken}` },
+        body: imageData
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(typeof result.detail === "string"
+          ? result.detail
+          : "The photo could not be checked.");
+      }
+      return result;
+    }
+
+    document.getElementById("report-photo").addEventListener("change", event => {
+      const file = event.target.files[0] || null;
+      const preview = document.getElementById("report-photo-preview");
+      const status = document.getElementById("photo-check-message");
+      selectedPhotoReview = null;
+      photoValidationFile = file;
+      selectedLocation = null;
+      locationSaved = false;
+      if (reportLocationMarker) {
+        reportLocationMap.removeLayer(reportLocationMarker);
+        reportLocationMarker = null;
+      }
+      reportImageStep.hidden = false;
+      reportLocationStep.hidden = true;
+      reportDetailsStep.hidden = true;
+      reportNextButton.disabled = true;
+      reportMapNextButton.disabled = true;
+      document.getElementById("report-submit").disabled = true;
+      document.getElementById("report-message").textContent = "";
+      document.getElementById("report-details-message").textContent = "";
+      document.getElementById("location-message").textContent = "";
+      document.getElementById("report-location").value = "";
+      document.getElementById("report-title-input").value = "";
+      document.getElementById("report-category").value = "";
+      document.getElementById("report-description").value = "";
+      if (photoPreviewUrl) URL.revokeObjectURL(photoPreviewUrl);
+      photoPreviewUrl = null;
+      preview.hidden = true;
+      preview.removeAttribute("src");
+      status.textContent = "";
+      status.classList.remove("error", "success");
+      if (!file) return;
+
+      photoPreviewUrl = URL.createObjectURL(file);
+      preview.src = photoPreviewUrl;
+      preview.hidden = false;
+      status.textContent = "Verifying image…";
+      validatePhotoFile(file)
+        .then(result => {
+          if (photoValidationFile !== file) return null;
+          selectedPhotoReview = result;
+          if (isImageVerified(result)) {
+            status.textContent =
+              `✅ IMAGE VERIFIED — The image passed required checks and appears unique within CivicConnect. Verification ID: ${result.image_id}`;
+            status.classList.add("success");
+            reportNextButton.disabled = false;
+          } else {
+            status.textContent = `${result.message || "Image verification failed. Please upload another image."}` +
+              (result.image_id ? ` Verification ID: ${result.image_id}` : "");
+            status.classList.add("error");
+            reportNextButton.disabled = true;
+          }
+          return result;
+        })
+        .catch(error => {
+          if (photoValidationFile === file) {
+            status.textContent = `${error.message || "The photo could not be checked."} Upload another image.`;
+            status.classList.add("error");
+            reportNextButton.disabled = true;
+          }
+          return null;
+        });
+    });
+
+    reportForm.addEventListener("submit", async event => {
+      event.preventDefault();
+      const message = document.getElementById("report-message");
+      const submit = document.getElementById("report-submit");
+      if (!signedInUser) {
+        reportDialog.close();
+        openReportForm();
+        return;
+      }
+
+      if (!isImageVerified(selectedPhotoReview)) {
+        reportDetailsStep.hidden = true;
+        reportLocationStep.hidden = true;
+        reportImageStep.hidden = false;
+        document.getElementById("photo-check-message").textContent =
+          "Image verification has not passed. Upload an image that passes the required checks.";
+        document.getElementById("photo-check-message").classList.add("error");
+        reportNextButton.disabled = true;
+        return;
+      }
+
+      if (!selectedLocation || !locationSaved) {
+        reportDetailsStep.hidden = true;
+        reportLocationStep.hidden = false;
+        message.textContent = "Select and save a location by placing or moving the pin on the map.";
+        message.classList.add("error");
+        return;
+      }
+
+      const values = new FormData(reportForm);
+      const params = new URLSearchParams();
+      for (const [key, value] of values.entries()) {
+        if (key !== "photo" && value) params.set(key, value.toString());
+      }
+      params.set("latitude", selectedLocation.latitude.toString());
+      params.set("longitude", selectedLocation.longitude.toString());
+      submit.disabled = true;
+      submit.textContent = "Sending…";
+      message.classList.remove("error");
+      message.textContent = "";
+      const detailMessage = document.getElementById("report-details-message");
+      detailMessage.classList.remove("error");
+      detailMessage.textContent = "";
+
+      try {
+        const photoFile = document.getElementById("report-photo").files[0];
+        if (!photoFile || photoValidationFile !== photoFile || !isImageVerified(selectedPhotoReview)) {
+          throw new Error("Upload and verify an image before sending the report.");
+        }
+        params.set("image_id", selectedPhotoReview.image_id);
+
+        message.textContent = "Sending report…";
+        const response = await fetch(`/api/issues/?${params}`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${accessToken}` }
+        });
+        const result = await response.json();
+        if (!response.ok) {
+          throw new Error(typeof result.detail === "string" ? result.detail : "The report could not be sent.");
+        }
+        reportForm.reset();
+        reportImageStep.hidden = false;
+        reportLocationStep.hidden = true;
+        reportDetailsStep.hidden = true;
+        reportNextButton.disabled = true;
+        reportMapNextButton.disabled = true;
+        selectedLocation = null;
+        locationSaved = false;
+        if (reportLocationMarker) {
+          reportLocationMap.removeLayer(reportLocationMarker);
+          reportLocationMarker = null;
+        }
+        photoValidationFile = null;
+        selectedPhotoReview = null;
+        verificationInProgress = false;
+        if (photoPreviewUrl) URL.revokeObjectURL(photoPreviewUrl);
+        photoPreviewUrl = null;
+        document.getElementById("report-photo-preview").hidden = true;
+        document.getElementById("photo-check-message").textContent = "";
+        document.getElementById("location-message").textContent = "";
+        document.getElementById("report-details-message").textContent = "";
+        reportDialog.close();
+        await loadDashboard();
+        await loadIssueMap();
+        await showIssueDetails(result.complaint_id);
+      } catch (error) {
+        detailMessage.textContent = error.message || "Could not send your report. Please try again.";
+        detailMessage.classList.add("error");
+      } finally {
+        submit.disabled = false;
+        submit.textContent = "Send report";
+      }
+    });
+
+    function hideAdminStats() {
+      document.getElementById("admin-stats").hidden = true;
+      document.getElementById("stats-grid").hidden = true;
+      document.getElementById("stats-message").hidden = true;
+      document.getElementById("stats-message").textContent = "";
+      document.getElementById("stats-message").classList.remove("error");
+      for (const id of ["stat-total", "stat-active", "stat-resolved", "stat-rate"]) {
+        document.getElementById(id).textContent = "—";
+      }
+    }
+
+    async function loadAdminStats() {
+      const requestToken = accessToken;
+      const section = document.getElementById("admin-stats");
+      const grid = document.getElementById("stats-grid");
+      const message = document.getElementById("stats-message");
+      section.hidden = false;
+      grid.hidden = true;
+      message.hidden = false;
+      message.classList.remove("error");
+      message.textContent = "Loading administrator statistics…";
+
+      try {
+        const response = await fetch("/api/issues/stats", {
+          headers: { Authorization: `Bearer ${requestToken}` }
+        });
+        const stats = await response.json();
+        if (requestToken !== accessToken || !signedInUser || signedInUser.role !== "admin") return;
+        if (!response.ok) {
+          throw new Error(typeof stats.detail === "string" ? stats.detail : "Could not load administrator statistics.");
+        }
+
+        document.getElementById("stat-total").textContent = numberFormat.format(stats.total_issues);
+        document.getElementById("stat-active").textContent = numberFormat.format(stats.active_issues);
+        document.getElementById("stat-resolved").textContent = numberFormat.format(stats.resolved_issues);
+        document.getElementById("stat-rate").textContent = `${numberFormat.format(stats.resolution_rate)}%`;
+        grid.hidden = false;
+        message.hidden = true;
+      } catch (error) {
+        if (requestToken !== accessToken || !signedInUser || signedInUser.role !== "admin") return;
+        message.textContent = error.message || "Could not load administrator statistics.";
+        message.classList.add("error");
+      }
+    }
+
+    async function loadDashboard() {
+      const connection = document.getElementById("connection-status");
+      try {
+        const [healthResponse, issuesResponse] = await Promise.all([
+          fetch("/api/health"),
+          fetch("/api/issues/?limit=5")
+        ]);
+        if (![healthResponse, issuesResponse].every(response => response.ok)) {
+          throw new Error("The CivicConnect API returned an error.");
+        }
+
+        const [health, issueData] = await Promise.all([
+          healthResponse.json(),
+          issuesResponse.json()
+        ]);
+        connection.textContent = health.status === "healthy" ? "CivicConnect API is online" : "API status unavailable";
+
+        const list = document.getElementById("issue-list");
+        list.replaceChildren();
+        if (!issueData.issues.length) {
+          const empty = document.createElement("div");
+          empty.className = "empty-state";
+          empty.textContent = "No reports yet. Community reports will appear here.";
+          list.append(empty);
+        } else {
+          issueData.issues.forEach(addIssue);
+        }
+      } catch (error) {
+        connection.textContent = "CivicConnect API is not reachable";
+        showIssueError("Live data could not be loaded. Please refresh the page or open the API explorer.");
+      }
+    }
+
+    loadDashboard();
+    loadIssueMap();
+  </script>
+</body>
+</html>

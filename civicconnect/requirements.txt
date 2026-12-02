@@ -1,0 +1,22 @@
+# FastAPI & Backend Dependencies
+fastapi
+uvicorn
+sqlalchemy
+pydantic
+jinja2
+requests
+python-multipart
+python-dotenv
+passlib
+bcrypt
+pyjwt
+matplotlib
+Pillow
+opencv-python-headless
+scikit-learn
+numpy
+pandas
+geojson
+
+# Development Dependencies
+pytest

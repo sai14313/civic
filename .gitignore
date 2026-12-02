@@ -1,0 +1,15 @@
+# Python artifacts
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Local data and uploaded files
+*.db
+uploads/
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+**/.streamlit/secrets.toml
