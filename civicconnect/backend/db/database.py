@@ -3,13 +3,19 @@ CivicConnect - Database Configuration
 SQLite database setup for the civic issue reporting system.
 """
 
+import os
+from pathlib import Path
+
 from sqlalchemy import create_engine, func, inspect, text
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker
 
-# Database URL - SQLite for easy demo setup
-# SQLite for easy demo setup
-DATABASE_URL = "sqlite:///./civicconnect.db"
+# Database URL - anchored to project root so backend works from any working directory
+_DEFAULT_DB_PATH = (Path(__file__).resolve().parents[3] / "civicconnect.db").resolve()
+DATABASE_URL = (
+    os.environ.get("DATABASE_URL", "").strip()
+    or f"sqlite:///{_DEFAULT_DB_PATH.as_posix()}"
+)
 
 # Create engine
 engine = create_engine(
